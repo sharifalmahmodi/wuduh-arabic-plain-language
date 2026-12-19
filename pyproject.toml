@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wuduh-arabic-plain-language"
+version = "0.1.0"
+description = "Offline Arabic plain-language release gate: BAREC-trained readability model, document audit, CI verdicts"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = ["arabic", "readability", "plain-language", "nlp", "accessibility"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Text Processing :: Linguistic",
+]
+
+[project.scripts]
+wuduh = "wuduh.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+wuduh = ["data/*.json.gz"]

@@ -1,0 +1,36 @@
+{
+  "dataset": "BAREC v1.0 (CAMeL Lab), CC BY-SA 4.0",
+  "splits": {
+    "train": 54845,
+    "dev": 7310,
+    "test": 7286
+  },
+  "model_test": {
+    "mae": 1.695,
+    "within_1_level": 0.538,
+    "within_2_levels": 0.765,
+    "qwk": 0.711
+  },
+  "model_dev": {
+    "mae": 1.711,
+    "within_1_level": 0.543,
+    "within_2_levels": 0.762,
+    "qwk": 0.717
+  },
+  "baseline_majority_level_12_test": {
+    "mae": 2.591,
+    "within_1_level": 0.352,
+    "within_2_levels": 0.634,
+    "qwk": 0.0
+  },
+  "baseline_length_formula_test": {
+    "mae": 2.161,
+    "within_1_level": 0.417,
+    "within_2_levels": 0.655,
+    "qwk": 0.458
+  },
+  "interval_half_width_80pct_dev": 2.75,
+  "interval_coverage_on_test": 0.801,
+  "train_seconds": 143.5,
+  "note": "Official BAREC splits; splits may share source documents, so treat metrics as in-distribution, not cross-domain."
+}

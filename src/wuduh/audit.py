@@ -11,6 +11,11 @@ from .normalize import arabic_share, split_sentences, tokens
 DEFAULT_POLICY = {
     "target_level": 9,          # middle-school band on the 1-19 BAREC scale
     "max_pct_above_target": 20.0,
+    # "max_pct_words_above_target" is intentionally absent: when a policy does
+    # not set it explicitly it defaults to max_pct_above_target + 5.0 (see
+    # audit_document) -- a declared slack for short-document granularity,
+    # where one above-target sentence can hold a larger share of the words
+    # than of the sentences.
     "max_sentence_words": 25,
     "max_mean_level_over_target": 1.0,
 }
@@ -43,6 +48,8 @@ class DocumentAudit:
     target_level: float
     sentences: list[SentenceAudit]
     mean_level: float
+    word_weighted_mean_level: float
+    pct_words_above_target: float
     median_level: float
     p90_level: float
     pct_above_target: float
@@ -58,6 +65,8 @@ class DocumentAudit:
             "target_level": self.target_level,
             "target_band": band(self.target_level),
             "mean_level": round(self.mean_level, 2),
+            "word_weighted_mean_level": round(self.word_weighted_mean_level, 2),
+            "pct_words_above_target": round(self.pct_words_above_target, 1),
             "median_level": round(self.median_level, 2),
             "p90_level": round(self.p90_level, 2),
             "pct_sentences_above_target": round(self.pct_above_target, 1),
@@ -118,6 +127,20 @@ def audit_document(text: str, model: ReadabilityModel,
     levels = [s.level for s in sentences]
     mean = statistics.fmean(levels)
     pct_above = 100.0 * sum(1 for lv in levels if lv > target) / len(levels)
+    total_words = sum(s.words for s in sentences)
+    # Word-weighted metrics (0.2.0): sentence-count metrics can be gamed by
+    # appending short easy filler sentences, diluting the mean and the
+    # %-above-target while most words the reader must read stay hard.
+    # Weighting by words makes the verdict track the reading burden.
+    word_weighted_mean = (
+        sum(s.level * s.words for s in sentences) / total_words
+        if total_words else mean)
+    pct_words_above = (
+        100.0 * sum(s.words for s in sentences if s.level > target) / total_words
+        if total_words else pct_above)
+    max_pct_words = float(pol.get(
+        "max_pct_words_above_target",
+        float(pol["max_pct_above_target"]) + 5.0))
     distribution: dict[str, int] = {}
     for s in sentences:
         distribution[s.band] = distribution.get(s.band, 0) + 1
@@ -133,23 +156,34 @@ def audit_document(text: str, model: ReadabilityModel,
         reasons.append(
             f"{pct_above:.0f}% of sentences are above target level {target:g} "
             f"(policy allows {pol['max_pct_above_target']:g}%)")
-    if mean > target + float(pol["max_mean_level_over_target"]):
-        reasons.append(f"mean level {mean:.1f} exceeds target {target:g} by more than "
-                       f"{pol['max_mean_level_over_target']:g}")
+    if pct_words_above > max_pct_words:
+        reasons.append(
+            f"{pct_words_above:.0f}% of words are in sentences above target "
+            f"level {target:g} (policy allows {max_pct_words:g}% of words)")
+    if word_weighted_mean > target + float(pol["max_mean_level_over_target"]):
+        reasons.append(
+            f"word-weighted mean level {word_weighted_mean:.1f} exceeds target "
+            f"{target:g} by more than {pol['max_mean_level_over_target']:g}")
     long_count = sum(1 for s in sentences if any(f.startswith("long_sentence") for f in s.flags))
     if long_count:
         reasons.append(f"{long_count} sentence(s) longer than {pol['max_sentence_words']} words")
     if not reasons:
         verdict = "PASS"
-    elif pct_above > 2 * float(pol["max_pct_above_target"]) or mean > target + 3:
+    elif (pct_words_above > 2 * max_pct_words
+          or word_weighted_mean > target + 3
+          # Sentence-based FAIL kept as well: a document where most
+          # sentences are above target fails even if they are short.
+          or pct_above > 2 * float(pol["max_pct_above_target"])):
         verdict = "FAIL"
     else:
         verdict = "REVIEW"
     return DocumentAudit(
         verdict=verdict, target_level=target, sentences=sentences,
-        mean_level=mean, median_level=statistics.median(levels),
+        mean_level=mean, word_weighted_mean_level=word_weighted_mean,
+        pct_words_above_target=pct_words_above,
+        median_level=statistics.median(levels),
         p90_level=_percentile(levels, 90), pct_above_target=pct_above,
-        word_count=sum(s.words for s in sentences),
+        word_count=total_words,
         arabic_share=arabic_share(text), actionability=actionability,
         reasons=reasons, distribution=distribution,
     )
@@ -159,14 +193,21 @@ def compare_documents(before: str, after: str, model: ReadabilityModel,
                       policy: dict | None = None) -> dict:
     a = audit_document(before, model, policy)
     b = audit_document(after, model, policy)
+    def summary(d: DocumentAudit) -> dict:
+        return {"verdict": d.verdict, "mean_level": round(d.mean_level, 2),
+                "word_weighted_mean_level": round(d.word_weighted_mean_level, 2),
+                "pct_above_target": round(d.pct_above_target, 1),
+                "pct_words_above_target": round(d.pct_words_above_target, 1),
+                "sentences": len(d.sentences), "words": d.word_count}
     return {
-        "before": {"verdict": a.verdict, "mean_level": round(a.mean_level, 2),
-                   "pct_above_target": round(a.pct_above_target, 1),
-                   "sentences": len(a.sentences), "words": a.word_count},
-        "after": {"verdict": b.verdict, "mean_level": round(b.mean_level, 2),
-                  "pct_above_target": round(b.pct_above_target, 1),
-                  "sentences": len(b.sentences), "words": b.word_count},
+        "before": summary(a),
+        "after": summary(b),
         "delta_mean_level": round(b.mean_level - a.mean_level, 2),
+        "delta_word_weighted_mean_level": round(
+            b.word_weighted_mean_level - a.word_weighted_mean_level, 2),
         "delta_pct_above_target": round(b.pct_above_target - a.pct_above_target, 1),
-        "improved": b.mean_level < a.mean_level and b.pct_above_target <= a.pct_above_target,
+        "delta_pct_words_above_target": round(
+            b.pct_words_above_target - a.pct_words_above_target, 1),
+        "improved": (b.word_weighted_mean_level < a.word_weighted_mean_level
+                     and b.pct_words_above_target <= a.pct_words_above_target),
     }

@@ -75,9 +75,14 @@ def main(argv: list[str] | None = None) -> int:
             worst = max(worst, EXIT[audit.verdict])
             results.append({"file": path.name, "verdict": audit.verdict,
                             "mean_level": round(audit.mean_level, 2),
-                            "pct_above_target": round(audit.pct_above_target, 1)})
+                            "word_weighted_mean_level":
+                                round(audit.word_weighted_mean_level, 2),
+                            "pct_above_target": round(audit.pct_above_target, 1),
+                            "pct_words_above_target":
+                                round(audit.pct_words_above_target, 1)})
             print(f"{audit.verdict:6} mean={audit.mean_level:5.1f} "
-                  f"above={audit.pct_above_target:4.0f}%  {path.name}")
+                  f"above={audit.pct_above_target:4.0f}% "
+                  f"words-above={audit.pct_words_above_target:4.0f}%  {path.name}")
         if args.json_out:
             Path(args.json_out).write_text(
                 json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -85,8 +90,11 @@ def main(argv: list[str] | None = None) -> int:
 
     audit = audit_document(_read(args.file), model, _policy(args))
     print(f"Wuduh verdict: {audit.verdict}  "
-          f"mean level {audit.mean_level:.1f}/19  target {audit.target_level:g}  "
-          f"{audit.pct_above_target:.0f}% of {len(audit.sentences)} sentences above target")
+          f"mean level {audit.mean_level:.1f}/19  "
+          f"word-weighted {audit.word_weighted_mean_level:.1f}/19  "
+          f"target {audit.target_level:g}  "
+          f"{audit.pct_above_target:.0f}% of {len(audit.sentences)} sentences above target, "
+          f"{audit.pct_words_above_target:.0f}% of words above target")
     for reason in audit.reasons:
         print(f"  - {reason}")
     print("Hardest sentences:")

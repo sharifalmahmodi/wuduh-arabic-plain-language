@@ -40,8 +40,10 @@ th{{background:#f0e7d8}} .note{{color:#5f5748;font-size:.9rem}}
 <p><span class="verdict">{audit.verdict}</span></p>
 <div class="cards">
 <div class="card">المستوى المتوسط<b>{audit.mean_level:.1f}</b>من 19</div>
+<div class="card">المتوسط الموزون بالكلمات<b>{audit.word_weighted_mean_level:.1f}</b>من 19</div>
 <div class="card">الهدف<b>{audit.target_level:g}</b></div>
 <div class="card">جمل فوق الهدف<b>{audit.pct_above_target:.0f}%</b></div>
+<div class="card">كلمات فوق الهدف<b>{audit.pct_words_above_target:.0f}%</b></div>
 <div class="card">المئوي 90<b>{audit.p90_level:.1f}</b></div>
 <div class="card">الجمل / الكلمات<b>{len(audit.sentences)} / {audit.word_count}</b></div>
 </div>

@@ -105,6 +105,89 @@ class AuditTests(unittest.TestCase):
         json.dumps(audit.to_dict(), ensure_ascii=False)
 
 
+SINGLE_HARD = (
+    "تستدعي المعالجة المنهجية للظواهر الاجتماعية المعقدة استحضار الأطر النظرية "
+    "المتعددة وتفكيك البنى المؤسسية المهيمنة وإعادة تشكيل منظومات الإنتاج "
+    "المعرفي المعاصرة برمتها."
+)
+VARIED_FILLERS = [
+    "اشرب الماء", "كل الخبز", "نم جيدا", "امش قليلا", "اغسل يديك",
+    "اجلس هنا", "افتح النافذة", "خذ وقتك", "ابتسم اليوم", "تنفس بعمق",
+]
+
+
+class GateRobustnessTests(unittest.TestCase):
+    """0.2.0: word-weighted verdict must resist filler gaming."""
+
+    def test_identical_fillers_do_not_flip_hard_sentence_to_pass(self):
+        alone = audit_document(SINGLE_HARD, MODEL)
+        self.assertEqual(alone.verdict, "FAIL")
+        gamed = audit_document(
+            SINGLE_HARD + " " + " ".join(["اشرب الماء."] * 5), MODEL)
+        # Sentence-count metrics alone would pass this (mean ~7.9, 16.7%
+        # of sentences above target); 67.7% of the words are still hard.
+        self.assertNotEqual(gamed.verdict, "PASS")
+        self.assertEqual(gamed.verdict, "FAIL")
+        self.assertAlmostEqual(gamed.pct_words_above_target, 67.7, places=1)
+        self.assertGreater(gamed.word_weighted_mean_level, 12)
+
+    def test_varied_fillers_do_not_dilute_hard_example(self):
+        fillers = [VARIED_FILLERS[i % len(VARIED_FILLERS)] + "."
+                   for i in range(15)]
+        audit = audit_document(
+            read_example("patient-instructions-hard.txt") + " "
+            + " ".join(fillers), MODEL)
+        self.assertEqual(audit.verdict, "FAIL")
+        self.assertAlmostEqual(audit.pct_words_above_target, 76.0, places=1)
+        self.assertAlmostEqual(audit.word_weighted_mean_level, 12.53, places=2)
+        self.assertTrue(any("of words" in r for r in audit.reasons))
+
+    def test_word_metrics_on_controls(self):
+        plain11 = audit_document(read_example("patient-instructions-plain.txt"),
+                                 MODEL, {"target_level": 11})
+        self.assertEqual(plain11.verdict, "PASS")
+        self.assertAlmostEqual(plain11.word_weighted_mean_level, 9.50, places=2)
+        self.assertAlmostEqual(plain11.pct_words_above_target, 20.6, places=1)
+        plain9 = audit_document(read_example("patient-instructions-plain.txt"),
+                                MODEL)
+        self.assertEqual(plain9.verdict, "REVIEW")
+        hard9 = audit_document(read_example("patient-instructions-hard.txt"),
+                               MODEL)
+        self.assertEqual(hard9.verdict, "FAIL")
+        self.assertAlmostEqual(hard9.pct_words_above_target, 100.0, places=1)
+
+    def test_word_policy_key_override_and_default_slack(self):
+        plain = read_example("patient-instructions-plain.txt")
+        # Default word policy = sentence policy + 5 (25%): plain@11 passes
+        # although 20.6% of its words are above target.
+        self.assertEqual(
+            audit_document(plain, MODEL, {"target_level": 11}).verdict, "PASS")
+        # An explicit stricter word policy is honoured.
+        strict = audit_document(plain, MODEL, {
+            "target_level": 11, "max_pct_words_above_target": 10.0})
+        self.assertNotEqual(strict.verdict, "PASS")
+        self.assertTrue(any("of words" in r for r in strict.reasons))
+        # Raising the sentence policy raises the derived word default too.
+        derived = audit_document(plain, MODEL, {
+            "target_level": 9, "max_pct_above_target": 40.0})
+        self.assertFalse(any("of words" in r for r in derived.reasons))
+
+    def test_to_dict_and_compare_include_word_metrics(self):
+        audit = audit_document(read_example("patient-instructions-plain.txt"),
+                               MODEL, {"target_level": 11})
+        data = audit.to_dict()
+        self.assertIn("word_weighted_mean_level", data)
+        self.assertIn("pct_words_above_target", data)
+        result = compare_documents(
+            read_example("patient-instructions-hard.txt"),
+            read_example("patient-instructions-plain.txt"), MODEL)
+        self.assertIn("word_weighted_mean_level", result["before"])
+        self.assertIn("pct_words_above_target", result["after"])
+        self.assertLess(result["delta_word_weighted_mean_level"], 0)
+        self.assertLess(result["delta_pct_words_above_target"], 0)
+        self.assertTrue(result["improved"])
+
+
 class CliTests(unittest.TestCase):
     def test_cli_audit_plain_exit_zero(self):
         code = main(["audit", os.path.join(ROOT, "examples",

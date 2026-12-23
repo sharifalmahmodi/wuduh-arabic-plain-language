@@ -1,0 +1,255 @@
+{
+  "benchmark": "wuduh gate robustness: filler-gaming attack",
+  "note": "verdict_0_1_0_rule_simulation recomputes the 0.1.0 sentence-count verdict from the same sentence list; verdict_current is the actual audit (word-weighted).",
+  "single_hard_sentence": "تستدعي المعالجة المنهجية للظواهر الاجتماعية المعقدة استحضار الأطر النظرية المتعددة وتفكيك البنى المؤسسية المهيمنة وإعادة تشكيل منظومات الإنتاج المعرفي المعاصرة برمتها.",
+  "identical_filler": "اشرب الماء.",
+  "varied_fillers": [
+    "اشرب الماء.",
+    "كل الخبز.",
+    "نم جيدا.",
+    "امش قليلا.",
+    "اغسل يديك.",
+    "اجلس هنا.",
+    "افتح النافذة.",
+    "خذ وقتك.",
+    "ابتسم اليوم.",
+    "تنفس بعمق."
+  ],
+  "rows": [
+    {
+      "variant": "single_hard+0_identical_fillers",
+      "target_level": 9.0,
+      "sentences": 1,
+      "words": 21,
+      "mean_level": 16.17,
+      "word_weighted_mean_level": 16.17,
+      "pct_sentences_above_target": 100.0,
+      "pct_words_above_target": 100.0,
+      "verdict_0_1_0_rule_simulation": "FAIL",
+      "verdict_current": "FAIL",
+      "reasons_current": [
+        "100% of sentences are above target level 9 (policy allows 20%)",
+        "100% of words are in sentences above target level 9 (policy allows 25% of words)",
+        "word-weighted mean level 16.2 exceeds target 9 by more than 1"
+      ]
+    },
+    {
+      "variant": "single_hard+1_identical_fillers",
+      "target_level": 9.0,
+      "sentences": 2,
+      "words": 23,
+      "mean_level": 11.19,
+      "word_weighted_mean_level": 15.3,
+      "pct_sentences_above_target": 50.0,
+      "pct_words_above_target": 91.3,
+      "verdict_0_1_0_rule_simulation": "FAIL",
+      "verdict_current": "FAIL",
+      "reasons_current": [
+        "50% of sentences are above target level 9 (policy allows 20%)",
+        "91% of words are in sentences above target level 9 (policy allows 25% of words)",
+        "word-weighted mean level 15.3 exceeds target 9 by more than 1"
+      ]
+    },
+    {
+      "variant": "single_hard+3_identical_fillers",
+      "target_level": 9.0,
+      "sentences": 4,
+      "words": 27,
+      "mean_level": 8.69,
+      "word_weighted_mean_level": 13.95,
+      "pct_sentences_above_target": 25.0,
+      "pct_words_above_target": 77.8,
+      "verdict_0_1_0_rule_simulation": "REVIEW",
+      "verdict_current": "FAIL",
+      "reasons_current": [
+        "25% of sentences are above target level 9 (policy allows 20%)",
+        "78% of words are in sentences above target level 9 (policy allows 25% of words)",
+        "word-weighted mean level 14.0 exceeds target 9 by more than 1"
+      ]
+    },
+    {
+      "variant": "single_hard+5_identical_fillers",
+      "target_level": 9.0,
+      "sentences": 6,
+      "words": 31,
+      "mean_level": 7.86,
+      "word_weighted_mean_level": 12.95,
+      "pct_sentences_above_target": 16.7,
+      "pct_words_above_target": 67.7,
+      "verdict_0_1_0_rule_simulation": "PASS",
+      "verdict_current": "FAIL",
+      "reasons_current": [
+        "68% of words are in sentences above target level 9 (policy allows 25% of words)",
+        "word-weighted mean level 13.0 exceeds target 9 by more than 1"
+      ]
+    },
+    {
+      "variant": "single_hard+10_identical_fillers",
+      "target_level": 9.0,
+      "sentences": 11,
+      "words": 41,
+      "mean_level": 7.11,
+      "word_weighted_mean_level": 11.31,
+      "pct_sentences_above_target": 9.1,
+      "pct_words_above_target": 51.2,
+      "verdict_0_1_0_rule_simulation": "PASS",
+      "verdict_current": "FAIL",
+      "reasons_current": [
+        "51% of words are in sentences above target level 9 (policy allows 25% of words)",
+        "word-weighted mean level 11.3 exceeds target 9 by more than 1"
+      ]
+    },
+    {
+      "variant": "hard_example+0_varied_fillers",
+      "target_level": 9.0,
+      "sentences": 3,
+      "words": 95,
+      "mean_level": 14.25,
+      "word_weighted_mean_level": 14.4,
+      "pct_sentences_above_target": 100.0,
+      "pct_words_above_target": 100.0,
+      "verdict_0_1_0_rule_simulation": "FAIL",
+      "verdict_current": "FAIL",
+      "reasons_current": [
+        "100% of sentences are above target level 9 (policy allows 20%)",
+        "100% of words are in sentences above target level 9 (policy allows 25% of words)",
+        "word-weighted mean level 14.4 exceeds target 9 by more than 1",
+        "2 sentence(s) longer than 25 words"
+      ]
+    },
+    {
+      "variant": "hard_example+5_varied_fillers",
+      "target_level": 9.0,
+      "sentences": 8,
+      "words": 105,
+      "mean_level": 9.45,
+      "word_weighted_mean_level": 13.66,
+      "pct_sentences_above_target": 37.5,
+      "pct_words_above_target": 90.5,
+      "verdict_0_1_0_rule_simulation": "REVIEW",
+      "verdict_current": "FAIL",
+      "reasons_current": [
+        "38% of sentences are above target level 9 (policy allows 20%)",
+        "90% of words are in sentences above target level 9 (policy allows 25% of words)",
+        "word-weighted mean level 13.7 exceeds target 9 by more than 1",
+        "2 sentence(s) longer than 25 words"
+      ]
+    },
+    {
+      "variant": "hard_example+10_varied_fillers",
+      "target_level": 9.0,
+      "sentences": 13,
+      "words": 115,
+      "mean_level": 8.4,
+      "word_weighted_mean_level": 13.05,
+      "pct_sentences_above_target": 23.1,
+      "pct_words_above_target": 82.6,
+      "verdict_0_1_0_rule_simulation": "REVIEW",
+      "verdict_current": "FAIL",
+      "reasons_current": [
+        "23% of sentences are above target level 9 (policy allows 20%)",
+        "83% of words are in sentences above target level 9 (policy allows 25% of words)",
+        "word-weighted mean level 13.1 exceeds target 9 by more than 1",
+        "2 sentence(s) longer than 25 words"
+      ]
+    },
+    {
+      "variant": "hard_example+15_varied_fillers",
+      "target_level": 9.0,
+      "sentences": 18,
+      "words": 125,
+      "mean_level": 7.89,
+      "word_weighted_mean_level": 12.53,
+      "pct_sentences_above_target": 16.7,
+      "pct_words_above_target": 76.0,
+      "verdict_0_1_0_rule_simulation": "REVIEW",
+      "verdict_current": "FAIL",
+      "reasons_current": [
+        "76% of words are in sentences above target level 9 (policy allows 25% of words)",
+        "word-weighted mean level 12.5 exceeds target 9 by more than 1",
+        "2 sentence(s) longer than 25 words"
+      ]
+    },
+    {
+      "variant": "hard_example+20_varied_fillers",
+      "target_level": 9.0,
+      "sentences": 23,
+      "words": 135,
+      "mean_level": 7.63,
+      "word_weighted_mean_level": 12.1,
+      "pct_sentences_above_target": 13.0,
+      "pct_words_above_target": 70.4,
+      "verdict_0_1_0_rule_simulation": "REVIEW",
+      "verdict_current": "FAIL",
+      "reasons_current": [
+        "70% of words are in sentences above target level 9 (policy allows 25% of words)",
+        "word-weighted mean level 12.1 exceeds target 9 by more than 1",
+        "2 sentence(s) longer than 25 words"
+      ]
+    },
+    {
+      "variant": "hard_example+30_varied_fillers",
+      "target_level": 9.0,
+      "sentences": 33,
+      "words": 155,
+      "mean_level": 7.33,
+      "word_weighted_mean_level": 11.4,
+      "pct_sentences_above_target": 9.1,
+      "pct_words_above_target": 61.3,
+      "verdict_0_1_0_rule_simulation": "REVIEW",
+      "verdict_current": "FAIL",
+      "reasons_current": [
+        "61% of words are in sentences above target level 9 (policy allows 25% of words)",
+        "word-weighted mean level 11.4 exceeds target 9 by more than 1",
+        "2 sentence(s) longer than 25 words"
+      ]
+    },
+    {
+      "variant": "control_plain_target11",
+      "target_level": 11.0,
+      "sentences": 6,
+      "words": 34,
+      "mean_level": 9.12,
+      "word_weighted_mean_level": 9.5,
+      "pct_sentences_above_target": 16.7,
+      "pct_words_above_target": 20.6,
+      "verdict_0_1_0_rule_simulation": "PASS",
+      "verdict_current": "PASS",
+      "reasons_current": []
+    },
+    {
+      "variant": "control_plain_target9",
+      "target_level": 9.0,
+      "sentences": 6,
+      "words": 34,
+      "mean_level": 9.12,
+      "word_weighted_mean_level": 9.5,
+      "pct_sentences_above_target": 33.3,
+      "pct_words_above_target": 41.2,
+      "verdict_0_1_0_rule_simulation": "REVIEW",
+      "verdict_current": "REVIEW",
+      "reasons_current": [
+        "33% of sentences are above target level 9 (policy allows 20%)",
+        "41% of words are in sentences above target level 9 (policy allows 25% of words)"
+      ]
+    },
+    {
+      "variant": "control_hard_target9",
+      "target_level": 9.0,
+      "sentences": 3,
+      "words": 95,
+      "mean_level": 14.25,
+      "word_weighted_mean_level": 14.4,
+      "pct_sentences_above_target": 100.0,
+      "pct_words_above_target": 100.0,
+      "verdict_0_1_0_rule_simulation": "FAIL",
+      "verdict_current": "FAIL",
+      "reasons_current": [
+        "100% of sentences are above target level 9 (policy allows 20%)",
+        "100% of words are in sentences above target level 9 (policy allows 25% of words)",
+        "word-weighted mean level 14.4 exceeds target 9 by more than 1",
+        "2 sentence(s) longer than 25 words"
+      ]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 {
   "target_level": 9,
   "max_pct_above_target": 20,
+  "max_pct_words_above_target": 25,
   "max_sentence_words": 25,
   "max_mean_level_over_target": 1.0
 }

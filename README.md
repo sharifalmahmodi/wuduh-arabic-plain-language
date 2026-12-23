@@ -48,9 +48,9 @@ in-distribution metrics, not cross-domain guarantees.
 ```bash
 pip install .
 wuduh audit examples/patient-instructions-hard.txt --target 9 --html report.html
-# Wuduh verdict: FAIL  mean level 13.9/19  target 9  ...
+# Wuduh verdict: FAIL  mean level 14.3/19  word-weighted 14.4/19  target 9  100% of 3 sentences above target, 100% of words above target
 wuduh audit examples/patient-instructions-plain.txt --target 11
-# Wuduh verdict: PASS  mean level 9.3/19 ...
+# Wuduh verdict: PASS  mean level 9.1/19  word-weighted 9.5/19  target 11  17% of 6 sentences above target, 21% of words above target
 wuduh compare old-leaflet.txt new-leaflet.txt   # did the revision actually help?
 wuduh batch leaflets/                            # audit a whole folder
 wuduh model-info                                 # training data + measured metrics
@@ -66,7 +66,11 @@ pull request on readability.
   mostly unseen vocabulary are flagged `uncertain_prediction` instead of being
   silently trusted.
 - **Document verdict** against a policy (`--policy policy.json`): target level,
-  max % of sentences above target, max sentence length.
+  max % of sentences above target, max % of *words* above target
+  (`max_pct_words_above_target`; defaults to the sentence policy + 5 points
+  when unset, a declared slack for short documents), max sentence length.
+  The mean check uses the word-weighted mean level, so the verdict tracks
+  the reading burden, not the sentence count — see gate robustness below.
 - **Hard words**: a word-difficulty table learned from the training split
   (17,267 words, smoothed mean level of sentences containing each word).
 - **Flags**: long sentences, numbers without a unit or time reference
@@ -74,8 +78,46 @@ pull request on readability.
 - **Actionability**: headings, lists, action cues (اتصل، راجع، خذ…), and
   whether a contact/link is present — readability alone does not make an
   instruction usable.
-- **Revision comparison**: mean level and % above target before/after, so a
-  rewrite must prove it helped.
+- **Revision comparison**: sentence and word-weighted mean level and % of
+  sentences/words above target before/after, so a rewrite must prove it
+  helped — adding filler does not count as improvement.
+
+## Gate robustness: filler cannot dilute a hard document (0.2.0)
+
+A release gate that counts sentences can be gamed by appending short easy
+filler. Measured on the 0.1.0 rule: one 21-word hard sentence (level 16.17)
+alone is **FAIL**, but adding five copies of the 2-word filler «اشرب الماء.»
+(level 6.2) flipped it to **PASS** — sentence mean 7.86, 16.7% of sentences
+above target 9 — although 67.7% of the words were still in the hard
+sentence. The hard example (95 words) plus 15 varied 2-word fillers dropped
+to **REVIEW** while 76.0% of its words stayed above target.
+
+Since 0.2.0 the verdict is also word-weighted (word-weighted mean level and
+% of words above target, default word policy = sentence policy + 5 points).
+Same inputs now measure:
+
+| Variant | Sentence mean | Word-weighted mean | Sentences above | Words above | 0.1.0 rule | 0.2.0 |
+|---|---|---|---|---|---|---|
+| 1 hard sentence (21 words) | 16.17 | 16.17 | 100.0% | 100.0% | FAIL | **FAIL** |
+| + 5 filler sentences | 7.86 | 12.95 | 16.7% | 67.7% | PASS | **FAIL** |
+| + 10 filler sentences | 7.11 | 11.31 | 9.1% | 51.2% | PASS | **FAIL** |
+| Hard example (95 words) | 14.25 | 14.40 | 100.0% | 100.0% | FAIL | **FAIL** |
+| + 15 varied fillers | 7.89 | 12.53 | 16.7% | 76.0% | REVIEW | **FAIL** |
+| + 30 varied fillers | 7.33 | 11.40 | 9.1% | 61.3% | REVIEW | **FAIL** |
+| Control: plain @ target 11 | 9.12 | 9.50 | 16.7% | 20.6% | PASS | **PASS** |
+| Control: plain @ target 9 | 9.12 | 9.50 | 33.3% | 41.2% | REVIEW | **REVIEW** |
+| Control: hard @ target 9 | 14.25 | 14.40 | 100.0% | 100.0% | FAIL | **FAIL** |
+
+![Gate robustness benchmark](docs/screenshots/04-gate-robustness.png)
+
+Rerun it yourself (offline, deterministic): `python
+scripts/gate_robustness_benchmark.py` writes `docs/gate-robustness.json`.
+The "0.1.0 rule" column is a simulation of the old sentence-count verdict
+recomputed from the same sentence list, labelled as such in the JSON.
+Honest residual bound: word weighting raises the cost of gaming rather than
+making it impossible — filler must exceed roughly 3× the hard words before
+the word-share falls under the default 25% word policy, and the
+hardest/longest sentences are still listed and flagged for human review.
 
 ## How the model works
 
@@ -117,6 +159,10 @@ derived from it are shipped, with this attribution. See
   or medical correctness, and it does not rewrite text for you.
 - Short fragments (headings, labels) are structure, not prose, and are
   excluded from grading.
+- The gate resists filler dilution (see above) but is not game-proof:
+  enough easy filler (roughly 3× the hard words) can still pull the
+  word-share under policy. The hardest-sentence list and long-sentence
+  flags are the human backstop; a PASS is not a comprehension guarantee.
 - Short conditional/imperative instructions (إذا…، اتصل…) can be overgraded:
   in BAREC books, conditional sentences are usually long subordinate clauses.
   The uncertainty interval and hardest-sentence list exist for this reason.

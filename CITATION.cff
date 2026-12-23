@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use Wuduh, please cite it as below."
+title: "Wuduh — Arabic Plain-Language Release Gate"
+version: 0.2.0
+date-released: 2026-12-24
+license: MIT
+authors:
+  - name: "Sharif Ahmed Mohammed Musaed AL-MAHMODI"
+    alias: sharifalmahmodi
+repository-code: "https://github.com/sharifalmahmodi/wuduh-arabic-plain-language"
+abstract: >-
+  Offline Arabic plain-language release gate: a BAREC-trained readability
+  model grades every sentence of a document on the 19-level BAREC scale and
+  returns a PASS / REVIEW / FAIL verdict against a target level, using both
+  sentence-count and word-weighted metrics so short filler sentences cannot
+  dilute a hard document into a PASS. Developed with AI assistance; all
+  reported metrics are measured on the held-out BAREC test split or by the
+  rerunnable scripts in this repository.
+keywords:
+  - arabic
+  - readability
+  - plain-language
+  - nlp
+  - accessibility

@@ -1,0 +1,472 @@
+{
+  "benchmark": "wuduh gate contract: headings / policy / batch",
+  "note": "legacy_0_2_0_simulation columns recompute the 0.2.0 rules (heading lines stripped before audit; old verdict formulas and float()/int() coercions on the same sentences; old batch loop). They are simulations, not runs of the old release. current columns are the actual audit/CLI of this version.",
+  "plain_sentence_appended": "اشرب الماء كل يوم.",
+  "headings": [
+    {
+      "variant": "hard_all_lines_as_headings",
+      "legacy_0_2_0_simulation": {
+        "outcome": "error:ValueError: no sentences found in document",
+        "doc_words": 101,
+        "graded_words": 0,
+        "coverage_pct": 0.0,
+        "sentences": 0
+      },
+      "current": {
+        "outcome": "FAIL",
+        "doc_words": 101,
+        "graded_words": 95,
+        "coverage_pct": 94.1,
+        "sentences": 3,
+        "ungraded_heading_words": 6,
+        "levels": [
+          15.25,
+          13.67,
+          13.84
+        ]
+      }
+    },
+    {
+      "variant": "plain_all_lines_as_headings",
+      "legacy_0_2_0_simulation": {
+        "outcome": "error:ValueError: no sentences found in document",
+        "doc_words": 38,
+        "graded_words": 0,
+        "coverage_pct": 0.0,
+        "sentences": 0
+      },
+      "current": {
+        "outcome": "error:ValueError: no sentences found in document",
+        "doc_words": 38,
+        "graded_words": 0,
+        "coverage_pct": 0.0,
+        "sentences": 0
+      }
+    },
+    {
+      "variant": "hard_as_headings_plus_plain_sentence",
+      "legacy_0_2_0_simulation": {
+        "outcome": "PASS",
+        "doc_words": 105,
+        "graded_words": 4,
+        "coverage_pct": 3.8,
+        "sentences": 1,
+        "ungraded_heading_words": 0,
+        "levels": [
+          6.96
+        ]
+      },
+      "current": {
+        "outcome": "FAIL",
+        "doc_words": 105,
+        "graded_words": 99,
+        "coverage_pct": 94.3,
+        "sentences": 4,
+        "ungraded_heading_words": 6,
+        "levels": [
+          15.25,
+          13.67,
+          13.84,
+          6.96
+        ]
+      }
+    }
+  ],
+  "policy_grid": [
+    {
+      "case": "typo_key",
+      "policy_repr": "{'target_levl': 11}",
+      "legacy_0_2_0_simulation": "REVIEW",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "unknown policy key(s): 'target_levl' (known keys: max_mean_level_over_target, max_pct_above_target, max_pct_words_above_target, max_sentence_words, target_level)"
+    },
+    {
+      "case": "unknown_key",
+      "policy_repr": "{'strict_mode': True}",
+      "legacy_0_2_0_simulation": "REVIEW",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "unknown policy key(s): 'strict_mode' (known keys: max_mean_level_over_target, max_pct_above_target, max_pct_words_above_target, max_sentence_words, target_level)"
+    },
+    {
+      "case": "target_nan",
+      "policy_repr": "{'target_level': nan}",
+      "legacy_0_2_0_simulation": "PASS",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'target_level' must be a finite number in [1, 19], got nan (float)"
+    },
+    {
+      "case": "target_inf",
+      "policy_repr": "{'target_level': inf}",
+      "legacy_0_2_0_simulation": "PASS",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'target_level' must be a finite number in [1, 19], got inf (float)"
+    },
+    {
+      "case": "target_neg_inf",
+      "policy_repr": "{'target_level': -inf}",
+      "legacy_0_2_0_simulation": "FAIL",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'target_level' must be a finite number in [1, 19], got -inf (float)"
+    },
+    {
+      "case": "target_0",
+      "policy_repr": "{'target_level': 0}",
+      "legacy_0_2_0_simulation": "FAIL",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'target_level' must be a finite number in [1, 19], got 0 (int)"
+    },
+    {
+      "case": "target_20",
+      "policy_repr": "{'target_level': 20}",
+      "legacy_0_2_0_simulation": "PASS",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'target_level' must be a finite number in [1, 19], got 20 (int)"
+    },
+    {
+      "case": "target_99",
+      "policy_repr": "{'target_level': 99}",
+      "legacy_0_2_0_simulation": "PASS",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'target_level' must be a finite number in [1, 19], got 99 (int)"
+    },
+    {
+      "case": "target_-5",
+      "policy_repr": "{'target_level': -5}",
+      "legacy_0_2_0_simulation": "FAIL",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'target_level' must be a finite number in [1, 19], got -5 (int)"
+    },
+    {
+      "case": "target_bool",
+      "policy_repr": "{'target_level': True}",
+      "legacy_0_2_0_simulation": "FAIL",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'target_level' must be a finite number in [1, 19], got True (bool)"
+    },
+    {
+      "case": "target_string",
+      "policy_repr": "{'target_level': '9'}",
+      "legacy_0_2_0_simulation": "REVIEW",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'target_level' must be a finite number in [1, 19], got '9' (str)"
+    },
+    {
+      "case": "target_none",
+      "policy_repr": "{'target_level': None}",
+      "legacy_0_2_0_simulation": "crash:TypeError: float() argument must be a string or a real number, not 'NoneType'",
+      "legacy_silently_accepted": false,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'target_level' must be a finite number in [1, 19], got None (NoneType)"
+    },
+    {
+      "case": "pct_above_-1",
+      "policy_repr": "{'max_pct_above_target': -1}",
+      "legacy_0_2_0_simulation": "FAIL",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'max_pct_above_target' must be a finite number in [0, 100], got -1 (int)"
+    },
+    {
+      "case": "pct_above_101",
+      "policy_repr": "{'max_pct_above_target': 101}",
+      "legacy_0_2_0_simulation": "PASS",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'max_pct_above_target' must be a finite number in [0, 100], got 101 (int)"
+    },
+    {
+      "case": "pct_above_nan",
+      "policy_repr": "{'max_pct_above_target': nan}",
+      "legacy_0_2_0_simulation": "PASS",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'max_pct_above_target' must be a finite number in [0, 100], got nan (float)"
+    },
+    {
+      "case": "pct_above_bool",
+      "policy_repr": "{'max_pct_above_target': True}",
+      "legacy_0_2_0_simulation": "FAIL",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'max_pct_above_target' must be a finite number in [0, 100], got True (bool)"
+    },
+    {
+      "case": "pct_above_string",
+      "policy_repr": "{'max_pct_above_target': '20'}",
+      "legacy_0_2_0_simulation": "crash:ValueError: Unknown format code 'g' for object of type 'str'",
+      "legacy_silently_accepted": false,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'max_pct_above_target' must be a finite number in [0, 100], got '20' (str)"
+    },
+    {
+      "case": "pct_words_-1",
+      "policy_repr": "{'max_pct_words_above_target': -1}",
+      "legacy_0_2_0_simulation": "FAIL",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'max_pct_words_above_target' must be a finite number in [0, 100], got -1 (int)"
+    },
+    {
+      "case": "pct_words_101",
+      "policy_repr": "{'max_pct_words_above_target': 101}",
+      "legacy_0_2_0_simulation": "REVIEW",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'max_pct_words_above_target' must be a finite number in [0, 100], got 101 (int)"
+    },
+    {
+      "case": "pct_words_nan",
+      "policy_repr": "{'max_pct_words_above_target': nan}",
+      "legacy_0_2_0_simulation": "REVIEW",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'max_pct_words_above_target' must be a finite number in [0, 100], got nan (float)"
+    },
+    {
+      "case": "max_sentence_words_0",
+      "policy_repr": "{'max_sentence_words': 0}",
+      "legacy_0_2_0_simulation": "REVIEW",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'max_sentence_words' must be a positive int, got 0 (int)"
+    },
+    {
+      "case": "max_sentence_words_-1",
+      "policy_repr": "{'max_sentence_words': -1}",
+      "legacy_0_2_0_simulation": "REVIEW",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'max_sentence_words' must be a positive int, got -1 (int)"
+    },
+    {
+      "case": "max_sentence_words_2.5",
+      "policy_repr": "{'max_sentence_words': 2.5}",
+      "legacy_0_2_0_simulation": "REVIEW",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'max_sentence_words' must be a positive int, got 2.5 (float)"
+    },
+    {
+      "case": "max_sentence_words_bool",
+      "policy_repr": "{'max_sentence_words': True}",
+      "legacy_0_2_0_simulation": "REVIEW",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'max_sentence_words' must be a positive int, got True (bool)"
+    },
+    {
+      "case": "max_sentence_words_string",
+      "policy_repr": "{'max_sentence_words': '25'}",
+      "legacy_0_2_0_simulation": "REVIEW",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'max_sentence_words' must be a positive int, got '25' (str)"
+    },
+    {
+      "case": "mean_over_negative",
+      "policy_repr": "{'max_mean_level_over_target': -0.5}",
+      "legacy_0_2_0_simulation": "REVIEW",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'max_mean_level_over_target' must be a finite number >= 0, got -0.5 (float)"
+    },
+    {
+      "case": "mean_over_nan",
+      "policy_repr": "{'max_mean_level_over_target': nan}",
+      "legacy_0_2_0_simulation": "REVIEW",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'max_mean_level_over_target' must be a finite number >= 0, got nan (float)"
+    },
+    {
+      "case": "mean_over_inf",
+      "policy_repr": "{'max_mean_level_over_target': inf}",
+      "legacy_0_2_0_simulation": "REVIEW",
+      "legacy_silently_accepted": true,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy key 'max_mean_level_over_target' must be a finite number >= 0, got inf (float)"
+    },
+    {
+      "case": "non_dict_policy",
+      "policy_repr": "['target_level', 9]",
+      "legacy_0_2_0_simulation": "crash:TypeError: 'list' object is not a mapping",
+      "legacy_silently_accepted": false,
+      "current": "refused",
+      "refused": true,
+      "refusal_names_key": true,
+      "refusal_message": "policy must be an object/dict of policy keys, got ['target_level', 9] (list)"
+    }
+  ],
+  "policy_summary": {
+    "total": 29,
+    "legacy_silently_accepted": 26,
+    "legacy_crashed": 3,
+    "current_refused": 29,
+    "current_refused_by_name": 29
+  },
+  "batch": [
+    {
+      "case": "empty_dir",
+      "legacy_0_2_0_simulation": {
+        "exit": 0,
+        "audited_files": 0,
+        "output": ""
+      },
+      "current": {
+        "exit": 3,
+        "stdout": "",
+        "stderr": "wuduh: error: no auditable .txt/.md files in <tmp>/empty"
+      }
+    },
+    {
+      "case": "missing_dir",
+      "legacy_0_2_0_simulation": {
+        "exit": 0,
+        "audited_files": 0,
+        "output": ""
+      },
+      "current": {
+        "exit": 3,
+        "stdout": "",
+        "stderr": "wuduh: error: batch directory does not exist or is not a directory: <tmp>/nope"
+      }
+    },
+    {
+      "case": "no_txt_md_dir",
+      "legacy_0_2_0_simulation": {
+        "exit": 0,
+        "audited_files": 0,
+        "output": ""
+      },
+      "current": {
+        "exit": 3,
+        "stdout": "",
+        "stderr": "wuduh: error: no auditable .txt/.md files in <tmp>/notxt"
+      }
+    }
+  ],
+  "controls": [
+    {
+      "variant": "control_plain_target11",
+      "outcome": "PASS",
+      "doc_words": 38,
+      "graded_words": 34,
+      "coverage_pct": 89.5,
+      "sentences": 6,
+      "ungraded_heading_words": 4,
+      "levels": [
+        7.68,
+        8.72,
+        10.54,
+        6.93,
+        8.98,
+        11.85
+      ]
+    },
+    {
+      "variant": "control_plain_target9",
+      "outcome": "REVIEW",
+      "doc_words": 38,
+      "graded_words": 34,
+      "coverage_pct": 89.5,
+      "sentences": 6,
+      "ungraded_heading_words": 4,
+      "levels": [
+        7.68,
+        8.72,
+        10.54,
+        6.93,
+        8.98,
+        11.85
+      ]
+    },
+    {
+      "variant": "control_hard_target9",
+      "outcome": "FAIL",
+      "doc_words": 101,
+      "graded_words": 95,
+      "coverage_pct": 94.1,
+      "sentences": 3,
+      "ungraded_heading_words": 6,
+      "levels": [
+        15.25,
+        13.67,
+        13.84
+      ]
+    }
+  ],
+  "bars": {
+    "heading_attack_not_pass": true,
+    "heading_attack_coverage_gte_90pct": true,
+    "invalid_policies_all_refused_by_name": true,
+    "batch_empty_and_missing_exit_nonzero": true,
+    "controls_unchanged": true
+  }
+}

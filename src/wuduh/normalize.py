@@ -16,6 +16,16 @@ _FOLD = str.maketrans({
 _WORD = re.compile(r"[ء-يٮ-ۓ]+|[A-Za-z]+|\d+(?:[.,]\d+)?")
 _SENT_SPLIT = re.compile(r"(?<=[.!؟?؛…])\s+|\n{2,}|\r\n{2,}")
 _BIDI = re.compile(r"[‪-‮⁦-⁩‎‏]")
+_HEADING = re.compile(r"^(?:#+\s*)+")
+
+# A heading of at most this many words is structure (a section label) and is
+# not graded. Longer "headings" are prose wearing a '#': before 0.3.0 every
+# '#' line was skipped regardless of length, so prefixing a hard document's
+# lines with '# ' hid it from the gate entirely (measured: hard example as
+# headings + one plain 4-word sentence passed with 4 of 105 words graded).
+# 8 words is generous for a real label -- the example headings are 4 and 6
+# words -- while any sentence-length heading text is now graded as prose.
+MAX_UNGRADED_HEADING_WORDS = 8
 
 
 def normalize(text: str) -> str:
@@ -33,16 +43,30 @@ def arabic_tokens(text: str) -> list[str]:
     return [t for t in tokens(text) if any("؀" <= c <= "ۿ" for c in t)]
 
 
+def _heading_text(block: str) -> str | None:
+    """Heading text of a stripped line, or None if it is not a heading."""
+    if not block.startswith("#"):
+        return None
+    return _HEADING.sub("", block).strip()
+
+
 def split_sentences(text: str) -> list[str]:
-    """Split a document into sentences; headings/list lines stay intact."""
+    """Split a document into sentences; short headings are not graded.
+
+    A heading longer than MAX_UNGRADED_HEADING_WORDS words is prose: its
+    '#' markers are stripped and it is split into sentences like any other
+    line, so hard text cannot be hidden from the gate behind '# ' prefixes.
+    """
     sentences: list[str] = []
     for block in re.split(r"\n", text):
         block = block.strip(" \t-•*")
         if not block:
             continue
-        # Markdown headings and short list items are their own unit.
-        if block.startswith("#"):
-            continue  # headings are structure, not prose to grade
+        heading = _heading_text(block)
+        if heading is not None:
+            if len(tokens(heading)) <= MAX_UNGRADED_HEADING_WORDS:
+                continue  # short heading: structure, not prose to grade
+            block = heading  # long heading: grade it as prose
         if len(block.split()) <= 3:
             sentences.append(block)
             continue
@@ -51,6 +75,24 @@ def split_sentences(text: str) -> list[str]:
             if part:
                 sentences.append(part)
     return [s for s in sentences if tokens(s)]
+
+
+def ungraded_heading_words(text: str) -> int:
+    """Words sitting in short (ungraded) headings.
+
+    Residual bound of the heading rule: prose chopped into many headings of
+    <= MAX_UNGRADED_HEADING_WORDS words each is still ungraded in aggregate.
+    The audit surfaces this count and flags documents where it exceeds the
+    graded word count, rather than pretending the bound does not exist.
+    """
+    total = 0
+    for block in re.split(r"\n", text):
+        heading = _heading_text(block.strip(" \t-•*"))
+        if heading is not None:
+            words = len(tokens(heading))
+            if words <= MAX_UNGRADED_HEADING_WORDS:
+                total += words
+    return total
 
 
 def arabic_share(text: str) -> float:

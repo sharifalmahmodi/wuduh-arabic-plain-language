@@ -1,12 +1,19 @@
 """Document-level plain-language audit and release gate."""
 from __future__ import annotations
 
+import math
 import re
 import statistics
 from dataclasses import dataclass, field
 
 from .model import ReadabilityModel, band
-from .normalize import arabic_share, split_sentences, tokens
+from .normalize import (
+    MAX_UNGRADED_HEADING_WORDS,
+    arabic_share,
+    split_sentences,
+    tokens,
+    ungraded_heading_words,
+)
 
 DEFAULT_POLICY = {
     "target_level": 9,          # middle-school band on the 1-19 BAREC scale
@@ -19,6 +26,68 @@ DEFAULT_POLICY = {
     "max_sentence_words": 25,
     "max_mean_level_over_target": 1.0,
 }
+
+KNOWN_POLICY_KEYS = frozenset(DEFAULT_POLICY) | {"max_pct_words_above_target"}
+
+
+class PolicyContractError(ValueError):
+    """A policy that violates the gate contract (unknown key, bad value).
+
+    Before 0.3.0 such policies were silently accepted or crashed
+    inconsistently: a typo'd key was ignored, ``target_level: NaN`` made
+    every comparison false and passed any document, target 99 was accepted,
+    and bool/string values were coerced. A gate whose policy can be
+    weakened by a typo without an error is not a gate, so every violation
+    is refused by name instead.
+    """
+
+
+def _policy_number(policy: dict, key: str, low: float,
+                   high: float | None) -> None:
+    if key not in policy:
+        return
+    value = policy[key]
+    bound = f"in [{low:g}, {high:g}]" if high is not None else f">= {low:g}"
+    if (isinstance(value, bool) or not isinstance(value, (int, float))
+            or not math.isfinite(value) or value < low
+            or (high is not None and value > high)):
+        raise PolicyContractError(
+            f"policy key {key!r} must be a finite number {bound}, "
+            f"got {value!r} ({type(value).__name__})")
+
+
+def validate_policy(policy: dict | None = None) -> dict:
+    """Validate a user policy and return it merged over DEFAULT_POLICY.
+
+    Raises PolicyContractError naming the offending key/value for: a
+    non-dict policy, unknown keys, ``target_level`` not a finite number in
+    [1, 19], the two ``max_pct_*`` keys not finite in [0, 100],
+    ``max_sentence_words`` not a positive int, and
+    ``max_mean_level_over_target`` not finite and >= 0. Bool and string
+    values are refused, never coerced.
+    """
+    if policy is None:
+        policy = {}
+    if not isinstance(policy, dict):
+        raise PolicyContractError(
+            f"policy must be an object/dict of policy keys, "
+            f"got {policy!r} ({type(policy).__name__})")
+    unknown = sorted(str(k) for k in policy if k not in KNOWN_POLICY_KEYS)
+    if unknown:
+        raise PolicyContractError(
+            f"unknown policy key(s): {', '.join(repr(k) for k in unknown)} "
+            f"(known keys: {', '.join(sorted(KNOWN_POLICY_KEYS))})")
+    _policy_number(policy, "target_level", 1, 19)
+    _policy_number(policy, "max_pct_above_target", 0, 100)
+    _policy_number(policy, "max_pct_words_above_target", 0, 100)
+    _policy_number(policy, "max_mean_level_over_target", 0, None)
+    if "max_sentence_words" in policy:
+        value = policy["max_sentence_words"]
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise PolicyContractError(
+                f"policy key 'max_sentence_words' must be a positive int, "
+                f"got {value!r} ({type(value).__name__})")
+    return {**DEFAULT_POLICY, **policy}
 
 # Imperative / next-step cues common in Arabic public instructions.
 _ACTION_CUES = [
@@ -58,6 +127,10 @@ class DocumentAudit:
     actionability: dict
     reasons: list[str]
     distribution: dict
+    # Words in short (<= MAX_UNGRADED_HEADING_WORDS) headings, which are
+    # structure and ungraded; surfaced so the residual heading bound is
+    # visible instead of silent (0.3.0).
+    ungraded_heading_words: int = 0
 
     def to_dict(self) -> dict:
         return {
@@ -71,6 +144,7 @@ class DocumentAudit:
             "p90_level": round(self.p90_level, 2),
             "pct_sentences_above_target": round(self.pct_above_target, 1),
             "word_count": self.word_count,
+            "ungraded_heading_words": self.ungraded_heading_words,
             "sentence_count": len(self.sentences),
             "arabic_share": round(self.arabic_share, 3),
             "distribution_by_band": self.distribution,
@@ -100,7 +174,7 @@ def _percentile(values: list[float], pct: float) -> float:
 
 def audit_document(text: str, model: ReadabilityModel,
                    policy: dict | None = None) -> DocumentAudit:
-    pol = {**DEFAULT_POLICY, **(policy or {})}
+    pol = validate_policy(policy)
     target = float(pol["target_level"])
     sentences: list[SentenceAudit] = []
     for sent in split_sentences(text):
@@ -167,6 +241,16 @@ def audit_document(text: str, model: ReadabilityModel,
     long_count = sum(1 for s in sentences if any(f.startswith("long_sentence") for f in s.flags))
     if long_count:
         reasons.append(f"{long_count} sentence(s) longer than {pol['max_sentence_words']} words")
+    heading_words = ungraded_heading_words(text)
+    if heading_words > total_words:
+        # Residual heading bound, flagged not hidden: prose chopped into
+        # many short headings is ungraded in aggregate, so a document whose
+        # ungraded heading words outnumber its graded words cannot PASS
+        # clean (it lands in REVIEW unless a FAIL condition already trips).
+        reasons.append(
+            f"{heading_words} words are in short headings "
+            f"(<= {MAX_UNGRADED_HEADING_WORDS} words each) and were not "
+            f"graded, more than the {total_words} graded words")
     if not reasons:
         verdict = "PASS"
     elif (pct_words_above > 2 * max_pct_words
@@ -186,6 +270,7 @@ def audit_document(text: str, model: ReadabilityModel,
         word_count=total_words,
         arabic_share=arabic_share(text), actionability=actionability,
         reasons=reasons, distribution=distribution,
+        ungraded_heading_words=heading_words,
     )
 
 

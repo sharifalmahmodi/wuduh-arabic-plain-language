@@ -56,7 +56,9 @@ wuduh batch leaflets/                            # audit a whole folder
 wuduh model-info                                 # training data + measured metrics
 ```
 
-Exit codes are CI-friendly: `0` PASS, `1` REVIEW, `2` FAIL. A GitHub Action is
+Exit codes are CI-friendly: `0` PASS, `1` REVIEW, `2` FAIL, `3` error
+(bad policy, empty/unreadable document, batch directory missing or with
+nothing to audit — never a silent pass). A GitHub Action is
 included (`action.yml`) so a repository of Arabic documents can gate every
 pull request on readability.
 
@@ -119,6 +121,56 @@ making it impossible — filler must exceed roughly 3× the hard words before
 the word-share falls under the default 25% word policy, and the
 hardest/longest sentences are still listed and flagged for human review.
 
+## Gate contract: headings, policy, batch errors (0.3.0)
+
+A gate must not silently not gate. Three measured 0.2.0 gaps are closed in
+0.3.0 (rerun: `python scripts/gate_contract_benchmark.py`, writes
+`docs/gate-contract.json`; the "0.2.0" columns are labelled simulations of
+the old rules recomputed from the same inputs, checked against live 0.2.0
+probes before the fix):
+
+- **Headings.** Every `#` line used to be skipped regardless of length, so
+  the hard example with each line prefixed `# ` plus one plain 4-word
+  sentence **passed** with only 4 of 105 words graded (3.8% coverage). A
+  heading longer than 8 words is now prose and is graded (short headings
+  stay structure): the same transform is **FAIL** at 99/105 words graded
+  (94.3%), and the hard example as all-headings is FAIL at 95/101 (94.1%).
+  The audit reports `ungraded_heading_words`, and a document whose ungraded
+  short-heading words outnumber its graded words cannot PASS clean.
+  Residual bound: prose chopped into many <= 8-word headings is still
+  ungraded in aggregate — flagged and counted, not eliminated.
+- **Policy validation.** Of 29 invalid policies measured on the plain
+  example, 0.2.0 silently accepted 26 and crashed on 3: a typo'd key was
+  ignored, `target_level: NaN` and target 99 passed the document, bool and
+  string values were coerced. All 29 are now refused by name
+  (`PolicyContractError`): unknown keys; `target_level` a finite number in
+  [1, 19]; the `max_pct_*` keys finite in [0, 100]; `max_sentence_words` a
+  positive int; `max_mean_level_over_target` finite and >= 0. Validation
+  cannot stop an operator deliberately choosing a lenient-but-valid
+  policy — it stops typos from weakening the gate unnoticed.
+- **Batch/input errors exit 3.** `wuduh batch` on an empty directory, a
+  missing directory, or one with no `.txt`/`.md` files used to exit 0
+  silently. Each now exits 3 with a stderr message; a batch file that
+  fails audit is reported per-file, the rest are still audited, and error
+  exit 3 dominates any verdict exit. Non-object/invalid-JSON policy files,
+  policy contract errors (including `--target nan`) and empty documents
+  likewise exit 3 with a message instead of a traceback.
+
+| Case | 0.2.0 rule | 0.3.0 |
+|---|---|---|
+| Hard example as headings + 1 plain sentence | PASS, 4/105 words graded (3.8%) | **FAIL**, 99/105 graded (94.3%) |
+| Hard example, all lines headings | error (no sentences), 0/101 graded | **FAIL**, 95/101 graded (94.1%) |
+| Plain example, all lines headings | error (no sentences), 0/38 graded | error (exit 3), 0/38 graded |
+| 29 invalid policies (plain doc) | 26 silently accepted, 3 crashed | **29 refused by name** |
+| `batch` empty / missing / no `.txt`-`.md` | exit 0, silent | **exit 3**, stderr message |
+| Controls: plain @ 11 / plain @ 9 / hard @ 9 | PASS / REVIEW / FAIL | PASS / REVIEW / FAIL (unchanged) |
+
+![Gate contract benchmark](docs/screenshots/05-gate-contract.png)
+
+The screenshot is a rendering of the real benchmark output (agent-drawn
+sheet, real numbers from `docs/gate-contract.json`; regenerate with
+`scripts/screenshot_gate_contract.py`).
+
 ## How the model works
 
 Hashed word unigrams/bigrams + character 3–5-grams (131,072 buckets) and
@@ -157,8 +209,12 @@ derived from it are shipped, with this attribution. See
   carry wider intervals and uncertainty flags.
 - Wuduh grades readability and basic actionability. It does not check factual
   or medical correctness, and it does not rewrite text for you.
-- Short fragments (headings, labels) are structure, not prose, and are
-  excluded from grading.
+- Short headings (<= 8 words) and labels are structure, not prose, and are
+  excluded from grading; longer headings are graded as prose (0.3.0).
+  Prose chopped into many short headings remains ungraded in aggregate —
+  the audit counts `ungraded_heading_words` and blocks a clean PASS when
+  they outnumber the graded words, but a human should still read the
+  headings.
 - The gate resists filler dilution (see above) but is not game-proof:
   enough easy filler (roughly 3× the hard words) can still pull the
   word-share under policy. The hardest-sentence list and long-sentence

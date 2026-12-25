@@ -4,6 +4,66 @@ All notable changes to Wuduh. Versions follow semantic versioning; verdict
 semantics changes are called out explicitly because they can flip a
 document's PASS / REVIEW / FAIL result.
 
+## 0.3.0 — 2026-12-25
+
+Gate-contract release: three ways the gate could silently not gate are
+closed. No model change; headline metrics and the clean controls are
+unchanged (plain @ target 11 PASS, plain @ 9 REVIEW, hard @ 9 FAIL, with
+byte-identical sentence levels). Measured before/after table:
+`docs/gate-contract.json`, rerunnable via
+`python scripts/gate_contract_benchmark.py` (the "0.2.0" columns are
+labelled simulations of the old rules recomputed from the same inputs,
+checked against live 0.2.0 probes before the fix).
+
+### Changed (verdict semantics)
+
+- **Headings longer than 8 words are prose and are graded.** Before, every
+  `#` line was skipped regardless of length: the hard example with every
+  line prefixed `# ` plus one plain 4-word sentence PASSED with only 4 of
+  105 words graded (3.8% coverage). Now that transform is FAIL with 99/105
+  words graded (94.3%), and the hard example as all-headings is FAIL at
+  95/101 (94.1%; only its 6-word title stays exempt). Short headings
+  (<= 8 words) remain structure. New audit field `ungraded_heading_words`;
+  when ungraded short-heading words outnumber graded words the document
+  cannot PASS clean (a reason is added, so it lands in REVIEW unless a
+  FAIL condition already trips). Residual bound, stated honestly: prose
+  chopped into many <= 8-word headings is still ungraded in aggregate —
+  now flagged and counted, not eliminated.
+- **Invalid policies are refused by name** (`PolicyContractError`, a
+  `ValueError` subclass, also exported from `wuduh`). Before, of 29
+  invalid policies measured on the plain example, 26 were silently
+  accepted and 3 crashed inconsistently: a typo'd key (`target_levl`) was
+  ignored, `target_level: NaN` and target 99/inf PASSED the document, and
+  bool/string values were coerced. Now all 29 are refused with the
+  offending key named: unknown keys; `target_level` must be a finite
+  number in [1, 19]; `max_pct_above_target` /
+  `max_pct_words_above_target` finite in [0, 100]; `max_sentence_words` a
+  positive int; `max_mean_level_over_target` finite and >= 0; bool/string
+  values and non-dict policies refused, never coerced.
+- **Errors exit 3, distinct from PASS 0 / REVIEW 1 / FAIL 2.** Before,
+  `wuduh batch` on an empty directory, a missing directory, and a directory
+  with no `.txt`/`.md` files all exited 0 with no output — CI green having
+  audited nothing. Now each exits 3 with a stderr message. A batch file
+  that fails audit (e.g. empty) is reported per-file, the remaining files
+  are still audited, and error exit 3 dominates any verdict exit. The same
+  exit-3-with-message applies to a non-object or invalid-JSON policy file,
+  a policy contract error (including `--target nan`), and auditing an
+  empty/no-sentence document (previously a traceback).
+
+### Added
+
+- `scripts/gate_contract_benchmark.py` and `docs/gate-contract.json`:
+  deterministic heading-transform / invalid-policy-grid / batch benchmark
+  with preregistered bars (heading attack must not PASS at >= 90% graded
+  coverage; 100% of invalid policies refused by name; batch empty/missing
+  exit non-zero; controls unchanged) — all bars trip.
+- `docs/screenshots/05-gate-contract.png`: rendering of the real benchmark
+  output (agent-drawn sheet, real numbers; regenerate with
+  `scripts/screenshot_gate_contract.py`).
+- Regression tests for heading prose/short-heading exemption, every
+  invalid-policy family, CLI exit-3 paths and batch errors (37 tests
+  total).
+
 ## 0.2.0 — 2026-12-24
 
 ### Changed (verdict semantics)
